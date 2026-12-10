@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private Gmail-authenticated user record isolated strictly to the account owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "BikeProfile": {
+      "title": "BikeProfile",
+      "description": "Volt Vogue 20 hardware identity, remote lock state, stolen mode flag, speaker alarm state, and latest known GPS/BLE location.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "serial": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "motorSpec": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "protocolProfile": {
+          "type": "string",
+          "enum": ["AUTO", "TUYA_UART2", "KT_S866", "YOLIN_M5"]
+        },
+        "lockState": {
+          "type": "string",
+          "enum": ["UNLOCKED", "LOCKED", "STOLEN_LOCKDOWN"]
+        },
+        "stolenModeActive": {
+          "type": "boolean"
+        },
+        "alarmRinging": {
+          "type": "boolean"
+        },
+        "hasLocation": {
+          "type": "boolean"
+        },
+        "lastLat": {
+          "type": "number"
+        },
+        "lastLng": {
+          "type": "number"
+        },
+        "lastAddress": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lastSource": {
+          "type": "string",
+          "enum": ["NONE", "BLE_LAST_SEEN", "GPS_TRACKER", "BROWSER_GPS"]
+        },
+        "batteryPercent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "model",
+        "serial",
+        "motorSpec",
+        "protocolProfile",
+        "lockState",
+        "stolenModeActive",
+        "alarmRinging",
+        "hasLocation",
+        "lastLat",
+        "lastLng",
+        "lastAddress",
+        "lastSource",
+        "batteryPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LocationPing": {
+      "title": "LocationPing",
+      "description": "Recorded BLE last-seen or GPS tracker coordinate update for the bike.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "accuracyMeters": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["BLE_LAST_SEEN", "GPS_TRACKER", "BROWSER_GPS"]
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "deviceLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "batteryPercent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "lat",
+        "lng",
+        "accuracyMeters",
+        "source",
+        "address",
+        "deviceLabel",
+        "batteryPercent",
+        "createdAt"
+      ]
+    },
+    "SecurityCommand": {
+      "title": "SecurityCommand",
+      "description": "Remote immobilizer lock or audible speaker beacon command queued for the Android bridge or tracker.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "commandType": {
+          "type": "string",
+          "enum": [
+            "LOCK_MOTOR",
+            "UNLOCK_MOTOR",
+            "RING_SPEAKER",
+            "STOP_SPEAKER",
+            "STOLEN_LOCKDOWN",
+            "REQUEST_GPS_PING"
+          ]
+        },
+        "hexPayload": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "targetDevice": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["QUEUED", "ACKNOWLEDGED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "commandType",
+        "hexPayload",
+        "targetDevice",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiagnosticLog": {
+      "title": "DiagnosticLog",
+      "description": "Persisted multi-protocol fault diagnosis session (E0003, E0007, and full catalog).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "errorCode": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "protocolProfile": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rawHex": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "packVoltage": {
+          "type": "number"
+        },
+        "fsmPhase": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "probableSubsystem": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "severity": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "faultHypothesis": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "hardwareTestStep": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "recommendedPSettingCheck": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "errorCode",
+        "protocolProfile",
+        "rawHex",
+        "packVoltage",
+        "fsmPhase",
+        "probableSubsystem",
+        "severity",
+        "faultHypothesis",
+        "hardwareTestStep",
+        "recommendedPSettingCheck",
+        "createdAt"
+      ]
+    },
+    "LinkedDevice": {
+      "title": "LinkedDevice",
+      "description": "Gmail-authenticated device participating in Find-My-Bike tracking, remote locking, and speaker ringing.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["WEB_CONSOLE", "ANDROID_BLE_BRIDGE", "CELLULAR_GPS_TRACKER"]
+        },
+        "supportsSpeaker": {
+          "type": "boolean"
+        },
+        "supportsRemoteLock": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ONLINE", "STANDBY", "OFFLINE"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "deviceName",
+        "deviceType",
+        "supportsSpeaker",
+        "supportsRemoteLock",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-isolated Gmail account metadata."
+    },
+    "/bikes/{bikeId}": {
+      "schema": { "$ref": "#/entities/BikeProfile" },
+      "description": "Volt Vogue 20 profile, lock state, alarm state, and latest location."
+    },
+    "/locationPings/{pingId}": {
+      "schema": { "$ref": "#/entities/LocationPing" },
+      "description": "Chronological BLE last-seen and GPS tracker pings."
+    },
+    "/securityCommands/{commandId}": {
+      "schema": { "$ref": "#/entities/SecurityCommand" },
+      "description": "Remote motor lock and speaker alarm command queue."
+    },
+    "/diagnosticLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DiagnosticLog" },
+      "description": "Saved multi-protocol diagnostic reports."
+    },
+    "/linkedDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/LinkedDevice" },
+      "description": "Gmail-linked consoles, Android BLE bridges, and GPS trackers."
+    }
+  }
+}

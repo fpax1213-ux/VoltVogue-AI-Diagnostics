@@ -1,0 +1,6 @@
+{
+  "name": "Volt Vogue 20 Diagnostic Bench",
+  "description": "Hardware telemetry decoder, Error 73 isolation workbench, Kotlin BLE/UART bridge generator, and Gemini structured diagnostic engine for the Volt Vogue 20 FT2040 48V 750W e-bike.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

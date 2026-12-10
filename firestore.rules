@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function ownsBike(bikeId) {
+      return exists(/databases/$(database)/documents/bikes/$(bikeId))
+        && get(/databases/$(database)/documents/bikes/$(bikeId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBikeProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'model', 'serial', 'motorSpec', 'protocolProfile',
+          'lockState', 'stolenModeActive', 'alarmRinging', 'hasLocation',
+          'lastLat', 'lastLng', 'lastAddress', 'lastSource', 'batteryPercent',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'model', 'serial', 'motorSpec', 'protocolProfile',
+          'lockState', 'stolenModeActive', 'alarmRinging', 'hasLocation',
+          'lastLat', 'lastLng', 'lastAddress', 'lastSource', 'batteryPercent',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.serial is string && data.serial.size() >= 1 && data.serial.size() <= 64
+        && data.motorSpec is string && data.motorSpec.size() >= 1 && data.motorSpec.size() <= 100
+        && data.protocolProfile in ['AUTO', 'TUYA_UART2', 'KT_S866', 'YOLIN_M5']
+        && data.lockState in ['UNLOCKED', 'LOCKED', 'STOLEN_LOCKDOWN']
+        && data.stolenModeActive is bool
+        && data.alarmRinging is bool
+        && data.hasLocation is bool
+        && data.lastLat is number && data.lastLat >= -90 && data.lastLat <= 90
+        && data.lastLng is number && data.lastLng >= -180 && data.lastLng <= 180
+        && data.lastAddress is string && data.lastAddress.size() <= 240
+        && data.lastSource in ['NONE', 'BLE_LAST_SEEN', 'GPS_TRACKER', 'BROWSER_GPS']
+        && data.batteryPercent is number && data.batteryPercent >= 0 && data.batteryPercent <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLocationPing(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'lat', 'lng', 'accuracyMeters',
+          'source', 'address', 'deviceLabel', 'batteryPercent', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'lat', 'lng', 'accuracyMeters',
+          'source', 'address', 'deviceLabel', 'batteryPercent', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000
+        && data.source in ['BLE_LAST_SEEN', 'GPS_TRACKER', 'BROWSER_GPS']
+        && data.address is string && data.address.size() <= 240
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80
+        && data.batteryPercent is number && data.batteryPercent >= 0 && data.batteryPercent <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSecurityCommand(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'commandType', 'hexPayload',
+          'targetDevice', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'commandType', 'hexPayload',
+          'targetDevice', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.commandType in [
+          'LOCK_MOTOR', 'UNLOCK_MOTOR', 'RING_SPEAKER',
+          'STOP_SPEAKER', 'STOLEN_LOCKDOWN', 'REQUEST_GPS_PING'
+        ]
+        && data.hexPayload is string && data.hexPayload.size() <= 64
+        && data.targetDevice is string && data.targetDevice.size() >= 1 && data.targetDevice.size() <= 80
+        && data.status in ['QUEUED', 'ACKNOWLEDGED']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDiagnosticLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'errorCode', 'protocolProfile', 'rawHex',
+          'packVoltage', 'fsmPhase', 'probableSubsystem', 'severity',
+          'faultHypothesis', 'hardwareTestStep', 'recommendedPSettingCheck', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'errorCode', 'protocolProfile', 'rawHex',
+          'packVoltage', 'fsmPhase', 'probableSubsystem', 'severity',
+          'faultHypothesis', 'hardwareTestStep', 'recommendedPSettingCheck', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.errorCode is string && data.errorCode.size() >= 1 && data.errorCode.size() <= 16
+        && data.protocolProfile is string && data.protocolProfile.size() >= 1 && data.protocolProfile.size() <= 32
+        && data.rawHex is string && data.rawHex.size() >= 1 && data.rawHex.size() <= 120
+        && data.packVoltage is number && data.packVoltage >= 0 && data.packVoltage <= 120
+        && data.fsmPhase is string && data.fsmPhase.size() >= 1 && data.fsmPhase.size() <= 32
+        && data.probableSubsystem is string && data.probableSubsystem.size() <= 120
+        && data.severity is string && data.severity.size() <= 32
+        && data.faultHypothesis is string && data.faultHypothesis.size() <= 1500
+        && data.hardwareTestStep is string && data.hardwareTestStep.size() <= 1500
+        && data.recommendedPSettingCheck is string && data.recommendedPSettingCheck.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLinkedDevice(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'deviceName', 'deviceType',
+          'supportsSpeaker', 'supportsRemoteLock', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'deviceName', 'deviceType',
+          'supportsSpeaker', 'supportsRemoteLock', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80
+        && data.deviceType in ['WEB_CONSOLE', 'ANDROID_BLE_BRIDGE', 'CELLULAR_GPS_TRACKER']
+        && data.supportsSpeaker is bool
+        && data.supportsRemoteLock is bool
+        && data.status in ['ONLINE', 'STANDBY', 'OFFLINE']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+    }
+
+    match /bikes/{bikeId} {
+      allow get: if isVerifiedUser() && isValidId(bikeId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bikeId)
+        && isValidBikeProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bikeId)
+        && isValidBikeProfile(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lockState', 'stolenModeActive', 'alarmRinging', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['hasLocation', 'lastLat', 'lastLng', 'lastAddress', 'lastSource', 'batteryPercent', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['protocolProfile', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(bikeId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /locationPings/{pingId} {
+      allow get: if isVerifiedUser() && isValidId(pingId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(pingId)
+        && isValidLocationPing(incoming())
+        && incoming().createdAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow delete: if isVerifiedUser() && isValidId(pingId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /securityCommands/{commandId} {
+      allow get: if isVerifiedUser() && isValidId(commandId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(commandId)
+        && isValidSecurityCommand(incoming())
+        && incoming().status == 'QUEUED'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow update: if isVerifiedUser()
+        && isValidId(commandId)
+        && isValidSecurityCommand(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'QUEUED'
+        && incoming().status == 'ACKNOWLEDGED'
+        && incoming().ownerId == existing().ownerId
+        && incoming().bikeId == existing().bikeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(commandId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /diagnosticLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidDiagnosticLog(incoming())
+        && incoming().createdAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow delete: if isVerifiedUser() && isValidId(logId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /linkedDevices/{deviceId} {
+      allow get: if isVerifiedUser() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidLinkedDevice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow update: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidLinkedDevice(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().bikeId == existing().bikeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'supportsSpeaker', 'supportsRemoteLock', 'status', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
